@@ -1,6 +1,6 @@
 from config import TOKEN
 import telebot
-from telebot.types import Message, ReplyKeyboardMarkup as rkm, ReplyKeyboardRemove as rkr, InlineKeyboardMarkup as ikm,\
+from telebot.types import Message, ReplyKeyboardMarkup as rkm, ReplyKeyboardRemove as rkr, InlineKeyboardMarkup as ikm, \
     InlineKeyboardButton as ikb, CallbackQuery
 import time
 
@@ -9,6 +9,7 @@ from db import write_user
 bot = telebot.TeleBot(TOKEN)
 del_reply = rkr()
 users = {}
+
 
 def delay(seconds: int | float):
     time.sleep(seconds)
@@ -34,13 +35,13 @@ def dialogue(m: Message):
     bot.register_next_step_handler(m, dialogue2)
 
 
-
 def dialogue2(m: Message):
     users[m.chat.id] = {"name": m.text}
     bot.send_message(m.chat.id, text=f'Привет, {users[m.chat.id]["name"]}')
     delay(3)
     bot.send_message(m.chat.id, text='Сколько тебе лет?')
     bot.register_next_step_handler(m, dialogue3)
+
 
 def dialogue3(m: Message):
     users[m.chat.id]['age'] = m.text
@@ -50,19 +51,19 @@ def dialogue3(m: Message):
                                      f'Возраст: {users[m.chat.id]["age"]}\nВсё верно?', reply_markup=kb)
     bot.register_next_step_handler(m, dialogue4, kb)
 
+
 def dialogue4(m: Message, kb: rkm):
     if m.text == 'Да':
         try_to_write = write_user([m.chat.id, users[m.chat.id]["name"], users[m.chat.id]["age"], 'Владивосток'])
         if try_to_write:
             bot.send_message(m.chat.id, text='Отлично, регистрация завершена', reply_markup=del_reply)
         else:
-             bot.send_message(m.chat.id, text='Ты уже зарегистрирован', reply_markup=del_reply)
+            bot.send_message(m.chat.id, text='Ты уже зарегистрирован', reply_markup=del_reply)
     elif m.text == 'Нет':
         bot.send_message(m.chat.id, text='Давай тогда подкорректируем', reply_markup=del_reply)
     else:
         bot.send_message(m.chat.id, text='Тебе необходимо воспользоваться клавиатурой', reply_markup=kb)
         bot.register_next_step_handler(m, dialogue4, kb)
-
 
 
 @bot.message_handler(commands=['inline'])
@@ -94,9 +95,6 @@ def callback(c: CallbackQuery):
     elif c.data == 'accept':
         bot.edit_message_reply_markup(c.message.chat.id, c.message.message_id, reply_markup=None)
         bot.send_message(c.message.chat.id, text='Действие подтверждено')
-
-
-
 
 
 @bot.message_handler(content_types=['text'])
@@ -131,7 +129,7 @@ def audio_handler(m: Message):
     time_aud = f'{audio1.duration // 60} min {audio1.duration % 60} sec'
     txt = (f'{audio1.performer} - {audio1.title}\n'
            f'{time_aud}\n'
-           f'{round(audio1.file_size / 1024**2, 2)}mb')
+           f'{round(audio1.file_size / 1024 ** 2, 2)}mb')
     print(txt)
     bot.send_message(m.chat.id, txt)
     audio_id = audio1.file_id
